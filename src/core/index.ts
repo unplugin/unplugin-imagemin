@@ -448,15 +448,81 @@ function createRawSourceConstructor(compiler: any) {
   };
 }
 
+function shouldRunForWebpackMode(
+  compilerMode: string | undefined,
+  apply: NormalizedPluginOptions['apply'],
+): boolean {
+  if (apply === 'both') return true;
+  const isDev = compilerMode === 'development';
+  return apply === 'serve' ? isDev : !isDev;
+}
+
+async function processConfiguredExtraDirs(
+  options: NormalizedPluginOptions,
+  filter: (id: string) => boolean,
+  runtime: RuntimeContext,
+): Promise<void> {
+  if (options.dirs.length === 0) return;
+  await Promise.all(
+    options.dirs.map((extraDir) =>
+      processStaticDiskDirectory(
+        resolve(runtime.root, extraDir),
+        null,
+        options,
+        filter,
+        runtime,
+        runtime.outDir,
+      ),
+    ),
+  );
+}
+
+/**
+ * Programmatically compress/convert all matching images inside an output directory on disk.
+ */
+export async function compressDirectory(
+  targetDir: string,
+  rawOptions: PluginOptions = {},
+): Promise<void> {
+  const options = normalizePluginOptions(rawOptions);
+  const filter = createAssetFilter(options);
+  const resolvedDir = resolve(process.cwd(), targetDir);
+  const runtime: RuntimeContext = {
+    root: process.cwd(),
+    outDir: resolvedDir,
+    publicDir: false,
+    copyPublicDir: false,
+    isSsr: false,
+    cacheDir: resolveCacheDir(process.cwd(), options),
+    emittedBundleFiles: new Set<string>(),
+  };
+  await processStaticDiskDirectory(
+    resolvedDir,
+    null,
+    options,
+    filter,
+    runtime,
+    resolvedDir,
+  );
+}
+
 function setupWebpackLikeCompiler(
   compiler: any,
   options: NormalizedPluginOptions,
   filter: (id: string) => boolean,
 ): void {
   const PLUGIN_NAME = 'unplugin-imagemin';
+  if (!shouldRunForWebpackMode(compiler.options?.mode, options.apply)) {
+    return;
+  }
+
   const root = compiler.context || process.cwd();
+  const outDir = compiler.options?.output?.path
+    ? resolve(root, compiler.options.output.path)
+    : resolve(root, 'dist');
   const cacheDir = resolveCacheDir(root, options);
   const RawSourceCtor = createRawSourceConstructor(compiler);
+  const emittedSet = new Set<string>();
 
   compiler.hooks.thisCompilation.tap(PLUGIN_NAME, (compilation: any) => {
     const stage =
@@ -494,6 +560,7 @@ function setupWebpackLikeCompiler(
         const renameMap = new Map<string, string>();
 
         for (const out of outputs) {
+          emittedSet.add(out.newFileName.replace(/\\/g, '/'));
           if (!out.record.skipped) {
             applyWebpackOutput(
               compilation,
@@ -509,6 +576,21 @@ function setupWebpackLikeCompiler(
       },
     );
   });
+
+  if (options.dirs.length > 0 && compiler.hooks?.afterEmit) {
+    compiler.hooks.afterEmit.tapPromise(PLUGIN_NAME, async () => {
+      const runtime: RuntimeContext = {
+        root,
+        outDir,
+        publicDir: false,
+        copyPublicDir: false,
+        isSsr: false,
+        cacheDir,
+        emittedBundleFiles: emittedSet,
+      };
+      await processConfiguredExtraDirs(options, filter, runtime);
+    });
+  }
 }
 
 function resolveEsbuildOutDir(
@@ -671,12 +753,13 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
     });
 
     let viteRuntime = createDefaultRuntime();
+    let rollupRuntime = createDefaultRuntime();
 
     return {
       name: 'unplugin-imagemin',
 
       vite: {
-        apply: 'build',
+        apply: options.apply === 'both' ? undefined : options.apply,
         enforce: 'post',
         configResolved(config: any) {
           const root =
@@ -741,20 +824,7 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
               );
             }
 
-            if (options.dirs.length > 0) {
-              await Promise.all(
-                options.dirs.map((extraDir) =>
-                  processStaticDiskDirectory(
-                    resolve(viteRuntime.root, extraDir),
-                    null,
-                    options,
-                    filter,
-                    viteRuntime,
-                    viteRuntime.outDir,
-                  ),
-                ),
-              );
-            }
+            await processConfiguredExtraDirs(options, filter, viteRuntime);
           },
         },
       },
@@ -764,7 +834,7 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
           order: 'post',
           async handler(outputOptions: any, bundle: any) {
             const root = process.cwd();
-            const runtime = {
+            rollupRuntime = {
               ...createDefaultRuntime(root),
               outDir: resolveRollupOutputDir(root, outputOptions),
             };
@@ -773,9 +843,12 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
               bundle as Record<string, BundleItemLike>,
               options,
               filter,
-              runtime,
+              rollupRuntime,
             );
           },
+        },
+        async writeBundle() {
+          await processConfiguredExtraDirs(options, filter, rollupRuntime);
         },
       },
 
@@ -784,7 +857,7 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
           order: 'post',
           async handler(outputOptions: any, bundle: any) {
             const root = process.cwd();
-            const runtime = {
+            rollupRuntime = {
               ...createDefaultRuntime(root),
               outDir: resolveRollupOutputDir(root, outputOptions),
             };
@@ -793,9 +866,12 @@ export const plugin = createUnplugin<PluginOptions | undefined, false>(
               bundle as Record<string, BundleItemLike>,
               options,
               filter,
-              runtime,
+              rollupRuntime,
             );
           },
+        },
+        async writeBundle() {
+          await processConfiguredExtraDirs(options, filter, rollupRuntime);
         },
       },
 

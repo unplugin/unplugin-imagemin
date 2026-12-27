@@ -157,6 +157,7 @@ export function stripQueryAndHash(id: string): string {
 export function normalizeExt(extOrPath: string): string {
   const clean = stripQueryAndHash(extOrPath).trim();
   if (!clean) return '';
+  if (clean === '*') return '*';
   const hasPathOrInnerDot =
     clean.includes('/') || clean.includes('\\') || clean.slice(1).includes('.');
   const extracted = hasPathOrInnerDot ? extname(clean) : clean;
@@ -175,10 +176,11 @@ function isValidConversionPair(
   to: string,
   mode: CompressMode,
 ): boolean {
-  if (!from || !to || from === 'svg' || to === 'svg') {
+  if (!from || !to || from === 'svg' || to === 'svg' || to === '*') {
     return false;
   }
-  return isSupportedFormat(from, mode) && isSupportedFormat(to, mode);
+  const validFrom = from === '*' || isSupportedFormat(from, mode);
+  return validFrom && isSupportedFormat(to, mode);
 }
 
 function normalizeConversions(
@@ -224,15 +226,28 @@ function mergeCompressDefaults(
   };
 }
 
+function normalizeDirs(rawDirs: PluginOptions['dirs']): string[] {
+  if (typeof rawDirs === 'string') {
+    const trimmed = rawDirs.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (Array.isArray(rawDirs)) {
+    return rawDirs.map((d) => d.trim()).filter(Boolean);
+  }
+  return [];
+}
+
 export function normalizePluginOptions(
   raw: PluginOptions = {},
 ): NormalizedPluginOptions {
   const mode: CompressMode = raw.mode === 'sharp' ? 'sharp' : 'squoosh';
+  const apply = raw.apply ?? 'build';
   const cpuCount = cpus().length || 4;
   const defaultConcurrency = Math.max(1, Math.min(cpuCount, 8));
 
   return {
     mode,
+    apply,
     conversion: normalizeConversions(raw.conversion, mode),
     cache: raw.cache ?? true,
     cacheLocation: raw.cacheLocation,
@@ -242,7 +257,7 @@ export function normalizePluginOptions(
     include: raw.include,
     exclude: raw.exclude ?? [/[\\/]node_modules[\\/]/, /[\\/]\.git[\\/]/],
     publicDir: raw.publicDir ?? true,
-    dirs: Array.isArray(raw.dirs) ? raw.dirs : [],
+    dirs: normalizeDirs(raw.dirs),
     skipLarger: raw.skipLarger ?? true,
     keepOriginal: raw.keepOriginal ?? false,
     minSize: Math.max(0, raw.minSize ?? 0),
@@ -280,9 +295,13 @@ export function resolveTargetFormat(
     return { sourceExt: 'svg', targetExt: 'svg', converted: false };
   }
 
-  const matched = options.conversion.find(
+  const exactMatch = options.conversion.find(
     (rule) => rule.from === normalizedSource,
   );
+  const wildcardMatch = exactMatch
+    ? undefined
+    : options.conversion.find((rule) => rule.from === '*');
+  const matched = exactMatch ?? wildcardMatch;
   const targetExt = matched ? matched.to : normalizedSource;
 
   return {

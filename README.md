@@ -154,16 +154,17 @@ export default defineConfig({
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `mode` | `'squoosh' \| 'sharp'` | `'squoosh'` | Compression backend (`'squoosh'` WASM or optional `'sharp'` native). |
+| `apply` | `'build' \| 'serve' \| 'both'` | `'build'` | Run only during production build (`'build'`), dev server (`'serve'`), or `'both'`. |
 | `compress` | `CompressTypeOptions` | `{ jpg, jpeg, png, webp: 75, avif: 50 }` | Per-format encoder settings (`jpg`, `jpeg`, `mozjpeg`, `png`, `oxipng`, `webp`, `avif`, `jxl`, `wp2`, `tiff`, `gif`). |
-| `conversion` | `{ from: string; to: string }[]` | `[]` | Build-time format conversions (case-insensitive) with automatic reference rewriting. |
+| `conversion` | `{ from: string; to: string }[]` | `[]` | Build-time format conversions (case-insensitive; supports `from: '*'` wildcard) with automatic reference rewriting. |
 | `preprocess` | `PreprocessOptions` | `undefined` | Optional `resize`, `quant` (palette quantization), and `rotate` preprocessors. |
 | `svgo` | `boolean \| SvgoConfig` | `true` | SVGO v4 options for `.svg` optimization, or `false` to disable. |
 | `cache` | `boolean` | `true` | Enable two-tier content-addressable binary disk cache. |
 | `cacheLocation` | `string` | `'node_modules/.cache/unplugin-imagemin'` | Custom cache directory path. |
 | `include` | `FilterPattern` | Image extensions | Files to include for optimization. |
 | `exclude` | `FilterPattern` | `[/node_modules/, /\.git/]` | Files to exclude from optimization. |
-| `publicDir` | `boolean` | `true` | Optimize static images copied from Vite's `publicDir`. |
-| `dirs` | `string[]` | `[]` | Extra static output directories to optimize. |
+| `publicDir` | `boolean` | `true` | Optimize static images copied from Vite's `publicDir` or Nuxt Nitro `.output/public`. |
+| `dirs` | `string \| string[]` | `[]` | Extra static output folder(s) (e.g. `'./.output'`) to optimize. |
 | `skipLarger` | `boolean` | `true` | Keep original bytes when same-format output is not smaller than input. |
 | `keepOriginal` | `boolean` | `false` | Emit converted image while also keeping the original asset in output. |
 | `minSize` | `number` | `0` | Skip files strictly smaller than `minSize` bytes. |

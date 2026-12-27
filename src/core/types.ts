@@ -250,9 +250,11 @@ export interface CompressTypeOptions {
 
 export type ImageMinifyOptions = CompressTypeOptions;
 
+export type ApplyMode = 'build' | 'serve' | 'both';
+
 export interface ConversionItemType {
   /**
-   * Source image format extension (case-insensitive, e.g. `'png'`, `'JPG'`, `'.jpeg'`).
+   * Source image format extension (case-insensitive, e.g. `'png'`, `'JPG'`, `'.jpeg'`, or `'*'` for all raster formats).
    */
   from: string;
   /**
@@ -351,15 +353,23 @@ export interface PluginOptions {
    */
   exclude?: FilterPattern;
   /**
-   * Compress static images copied from Vite's `publicDir`.
+   * When to run image compression.
+   * - `'build'` (default): Run only during production builds (`vite build`, `rsbuild build`, `webpack --mode production`).
+   * - `'serve'`: Run only during dev server.
+   * - `'both'`: Run in both dev and production builds.
+   * @default 'build'
+   */
+  apply?: ApplyMode;
+  /**
+   * Compress static images copied from Vite's `publicDir` (or Nuxt Nitro `.output/public`).
    * @default true
    */
   publicDir?: boolean;
   /**
-   * Additional output directories (relative to project root or absolute) to scan and compress.
+   * Additional output folder(s) (relative to project root or absolute) to scan and compress (e.g. `'./.output'` or `['./.output/public']`).
    * @default []
    */
-  dirs?: string[];
+  dirs?: string | string[];
   /**
    * Keep original uncompressed bytes when same-format compression yields an equal or larger file.
    * @default true
@@ -404,6 +414,7 @@ export interface NormalizedConversion {
 
 export interface NormalizedPluginOptions {
   mode: CompressMode;
+  apply: ApplyMode;
   conversion: NormalizedConversion[];
   cache: boolean;
   cacheLocation?: string;
