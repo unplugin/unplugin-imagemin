@@ -1,126 +1,222 @@
-import fs from 'node:fs';
-import { dirname } from 'pathe';
-import type { CacheMetadata, CachedAsset } from './types';
+import { createHash, randomBytes } from 'node:crypto';
+import fs from 'node:fs/promises';
+import { dirname, join, resolve } from 'pathe';
 
-interface CacheEntry<T> {
+interface StatIndexEntry {
   mtimeMs: number;
-  targetExtname: string;
-  data: T;
+  size: number;
+  planSignature: string;
+  blobKey: string;
 }
 
-interface JsonValue {
-  _type?: 'Uint8Array';
-  data?: number[];
-  [key: string]: unknown;
+interface CacheIndexFile {
+  version: 2;
+  entries: Record<string, StatIndexEntry>;
 }
 
-export default class Cache {
-  private cacheLocation: string;
-  private cacheMap: Map<string, CacheEntry<CachedAsset>>;
-  private isDirty = false;
+export function sha256Buffer(buf: Buffer | Uint8Array): string {
+  return createHash('sha256').update(buf).digest('hex');
+}
 
-  constructor(cacheLocation: string) {
-    this.cacheLocation = cacheLocation;
-    this.cacheMap = new Map();
-    this.initCache();
+export function computeBlobKey(
+  contentHash: string,
+  planSignature: string,
+): string {
+  return createHash('sha256')
+    .update(`${contentHash}:${planSignature}`)
+    .digest('hex');
+}
+
+/**
+ * Two-tier content-addressable binary disk cache:
+ * - L1 (`index.json`): Maps `filePath::planSignature` -> `{ mtimeMs, size, blobKey }`
+ *   so unchanged disk files skip reading/hashing multi-megabyte originals altogether.
+ * - L2 (`blobs/<xx>/<blobKey>.bin`): Raw binary blobs keyed by `sha256(contentHash + planSignature)`
+ *   so in-memory bundle assets, duplicate files, and fresh CI/git checkouts hit cache without JSON bloat.
+ */
+export class BinaryCache {
+  public readonly cacheDir: string;
+
+  private readonly indexPath: string;
+
+  private readonly blobsDir: string;
+
+  private indexMap = new Map<string, StatIndexEntry>();
+
+  private initPromise: Promise<void> | null = null;
+
+  private dirty = false;
+
+  constructor(cacheDir: string) {
+    this.cacheDir = resolve(cacheDir);
+    this.indexPath = join(this.cacheDir, 'index.json');
+    this.blobsDir = join(this.cacheDir, 'blobs');
   }
 
-  private initCache(): void {
+  async init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.doInit();
+    }
+    return this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
     try {
-      if (!fs.existsSync(dirname(this.cacheLocation))) {
-        fs.mkdirSync(dirname(this.cacheLocation), { recursive: true });
+      // Self-heal if legacy v0.6/v0.7 created a regular JSON file at `this.cacheDir`
+      const stat = await fs.lstat(this.cacheDir).catch(() => null);
+      if (stat && !stat.isDirectory()) {
+        await fs.unlink(this.cacheDir).catch(() => {});
       }
 
-      if (fs.existsSync(this.cacheLocation)) {
-        const content = fs.readFileSync(this.cacheLocation, 'utf-8');
-        const data = JSON.parse(content, this.reviver);
-        this.cacheMap = new Map(Object.entries(data));
+      await fs.mkdir(this.blobsDir, { recursive: true });
+
+      const raw = await fs.readFile(this.indexPath, 'utf8').catch(() => null);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<CacheIndexFile>;
+        if (
+          parsed.version === 2 &&
+          parsed.entries &&
+          typeof parsed.entries === 'object'
+        ) {
+          this.indexMap = new Map(Object.entries(parsed.entries));
+        }
       }
-    } catch (err) {
-      console.error('Failed to initialize cache:', err);
-      this.cacheMap = new Map();
+    } catch {
+      this.indexMap = new Map();
     }
   }
 
-  private reviver(_key: string, value: JsonValue): unknown {
-    if (value && value._type === 'Uint8Array' && Array.isArray(value.data)) {
-      return new Uint8Array(value.data);
-    }
-    return value;
+  private blobPath(blobKey: string): string {
+    return join(this.blobsDir, blobKey.slice(0, 2), `${blobKey}.bin`);
   }
 
-  private replacer(_key: string, value: unknown): JsonValue {
-    if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
-      return {
-        _type: 'Uint8Array',
-        data: Array.from(value),
+  private statIndexKey(filePath: string, planSignature: string): string {
+    return `${resolve(filePath)}::${planSignature}`;
+  }
+
+  async getByFileStat(
+    filePath: string,
+    mtimeMs: number,
+    size: number,
+    planSignature: string,
+  ): Promise<Buffer | null> {
+    await this.init();
+    const key = this.statIndexKey(filePath, planSignature);
+    const entry = this.indexMap.get(key);
+    if (
+      !entry ||
+      entry.mtimeMs !== mtimeMs ||
+      entry.size !== size ||
+      entry.planSignature !== planSignature
+    ) {
+      return null;
+    }
+
+    try {
+      return await fs.readFile(this.blobPath(entry.blobKey));
+    } catch {
+      this.indexMap.delete(key);
+      this.dirty = true;
+      return null;
+    }
+  }
+
+  async getByBlobKey(
+    blobKey: string,
+    statMeta?: {
+      filePath: string;
+      mtimeMs: number;
+      size: number;
+      planSignature: string;
+    },
+  ): Promise<Buffer | null> {
+    await this.init();
+    try {
+      const data = await fs.readFile(this.blobPath(blobKey));
+      if (statMeta) {
+        this.indexMap.set(
+          this.statIndexKey(statMeta.filePath, statMeta.planSignature),
+          {
+            mtimeMs: statMeta.mtimeMs,
+            size: statMeta.size,
+            planSignature: statMeta.planSignature,
+            blobKey,
+          },
+        );
+        this.dirty = true;
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  async set(
+    blobKey: string,
+    data: Buffer,
+    statMeta?: {
+      filePath: string;
+      mtimeMs: number;
+      size: number;
+      planSignature: string;
+    },
+  ): Promise<void> {
+    await this.init();
+    const targetPath = this.blobPath(blobKey);
+    const targetDir = dirname(targetPath);
+    const tmpPath = `${targetPath}.${process.pid}.${randomBytes(4).toString(
+      'hex',
+    )}.tmp`;
+
+    try {
+      await fs.mkdir(targetDir, { recursive: true });
+      await fs.writeFile(tmpPath, data);
+      await fs.rename(tmpPath, targetPath);
+
+      if (statMeta) {
+        this.indexMap.set(
+          this.statIndexKey(statMeta.filePath, statMeta.planSignature),
+          {
+            mtimeMs: statMeta.mtimeMs,
+            size: statMeta.size,
+            planSignature: statMeta.planSignature,
+            blobKey,
+          },
+        );
+        this.dirty = true;
+      }
+    } catch {
+      await fs.unlink(tmpPath).catch(() => {});
+    }
+  }
+
+  async flush(): Promise<void> {
+    if (!this.dirty) return;
+    await this.init();
+
+    const tmpIndex = `${this.indexPath}.${process.pid}.${randomBytes(
+      4,
+    ).toString('hex')}.tmp`;
+    try {
+      const payload: CacheIndexFile = {
+        version: 2,
+        entries: Object.fromEntries(this.indexMap),
       };
-    }
-    return value as JsonValue;
-  }
-
-  public get<T extends CachedAsset>(key: string): T | null {
-    const entry = this.cacheMap.get(key);
-    return entry ? (entry.data as T) : null;
-  }
-
-  public hasCachedAsset(key: string, file: CacheMetadata): boolean {
-    const entry = this.cacheMap.get(key);
-    if (!entry) return false;
-
-    return (
-      entry.mtimeMs === file.mtimeMs &&
-      entry.targetExtname === file.targetExtname
-    );
-  }
-
-  public setCachedAsset(
-    key: string,
-    file: CacheMetadata,
-    data: CachedAsset,
-  ): void {
-    const entry: CacheEntry<CachedAsset> = {
-      mtimeMs: file.mtimeMs,
-      targetExtname: file.targetExtname,
-      data,
-    };
-
-    this.cacheMap.set(key, entry);
-    this.isDirty = true;
-    this.syncToFile();
-  }
-
-  private syncToFile(): void {
-    if (!this.isDirty) return;
-
-    try {
-      const data = Object.fromEntries(this.cacheMap);
-      fs.writeFileSync(
-        this.cacheLocation,
-        JSON.stringify(data, this.replacer as unknown as (key: string, value: unknown) => unknown, 2),
-      );
-      this.isDirty = false;
-    } catch (err) {
-      console.error('Failed to sync cache to file:', err);
+      await fs.mkdir(this.cacheDir, { recursive: true });
+      await fs.writeFile(tmpIndex, JSON.stringify(payload), 'utf8');
+      await fs.rename(tmpIndex, this.indexPath);
+      this.dirty = false;
+    } catch {
+      await fs.unlink(tmpIndex).catch(() => {});
     }
   }
 
-  public delete(key: string): void {
-    if (this.cacheMap.delete(key)) {
-      this.isDirty = true;
-      this.syncToFile();
-    }
-  }
-
-  public clear(): void {
-    this.cacheMap.clear();
-    this.isDirty = true;
-    this.syncToFile();
-  }
-
-  public getStats(): { size: number } {
-    return {
-      size: this.cacheMap.size,
-    };
+  async clear(): Promise<void> {
+    this.indexMap.clear();
+    this.dirty = false;
+    this.initPromise = null;
+    await fs
+      .rm(this.cacheDir, { recursive: true, force: true })
+      .catch(() => {});
   }
 }

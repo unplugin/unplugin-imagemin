@@ -1,18 +1,21 @@
 {
   "compilerOptions": {
-    "target": "es2017",
-    "module": "esnext",
-    "moduleResolution": "node",
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "strict": true,
     "declaration": true,
     "noUnusedLocals": true,
     "esModuleInterop": true,
+    "skipLibCheck": true,
     "outDir": "dist",
-    "lib": ["ESNext"],
+    "lib": ["ES2022"],
+    "types": ["node"],
     "sourceMap": false,
     "noEmitOnError": true,
     "noImplicitAny": false,
     "resolveJsonModule": true
   },
-  "exclude": ["node_modules", "playground", "dist"]
+  "include": ["src/**/*", "test/**/*", "scripts/**/*"],
+  "exclude": ["node_modules", "playground", "examples", "dist"]
 }

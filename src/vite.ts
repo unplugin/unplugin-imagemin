@@ -1,24 +1,9 @@
 /**
- * This entry file is for Vite plugin.
+ * Vite plugin entry (supports Vite 5, 6, 7, and Vite 8 + Rolldown + Environment API).
  *
  * @module
  */
+import unplugin from './index';
 
-import unplugin from './index'
-
-/**
- * Vite plugin
- *
- * @example
- * ```ts
- * // vite.config.ts
- * import Starter from 'unplugin-vue/vite'
- *
- * export default defineConfig({
- *   plugins: [Starter()],
- * })
- * ```
- */
-const vite = unplugin.vite as typeof unplugin.vite
-export default vite
-export { vite as 'module.exports' }
+const vite = unplugin.vite as typeof unplugin.vite;
+export default vite;
