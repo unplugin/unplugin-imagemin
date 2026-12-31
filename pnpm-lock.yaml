@@ -68,7 +68,7 @@ importers:
         version: 8.5.1(jiti@2.4.1)(postcss@8.5.35)(supports-color@8.1.1)(tsx@4.19.2)(typescript@5.9.3)(yaml@2.6.1)
       turbo:
         specifier: ^2.3.4
-        version: 2.3.4
+        version: 2.11.19
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
@@ -1484,6 +1484,36 @@ packages:
 
   '@swc/helpers@0.5.15':
     resolution: {integrity: sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==}
+
+  '@turbo/darwin-64@2.11.19':
+    resolution: {integrity: sha512-QYVM/6P6/5xJDK7Tv+MNmfMM9anPaDa2bEQVEZZWRm5w5sOYnmx1jkLnAKZIDPVr7bZrC2Vih6PFBqHwPkTAEA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@turbo/darwin-arm64@2.11.19':
+    resolution: {integrity: sha512-Dy/ow8uR9wGg6GHBbGeY5Fh2wToooV8FKrfj+a+ImvbN7EL98b8j+uZuy7WYwr6K2qur5sSNr/l1/fUbQwr7Ig==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@turbo/linux-64@2.11.19':
+    resolution: {integrity: sha512-I2ktJPVtooX95FYGpsnRXsaNhG6vEh9M1qneLQDGEZDolWj+MxHHfr4H2QQaNlJI46TRtj1gRoaaYiPViZYKAA==}
+    cpu: [x64]
+    os: [android, linux]
+
+  '@turbo/linux-arm64@2.11.19':
+    resolution: {integrity: sha512-zl/IjUj6Af0DuAULuQCsOBEpcMOXlgg9KCz9bo/VhvZ8eIpraivsfdWiSwQx42j+pxRjqCmBw0AgSIPOobc9hA==}
+    cpu: [arm64]
+    os: [android, linux]
+
+  '@turbo/windows-64@2.11.19':
+    resolution: {integrity: sha512-AgWwpsa7hk9aKIzmUIAyh8wyYb/xXwO7TARXtZJDSrUgjKgpNi02kA4gWOVq4KDV/LQYDEdbZCdzcoAoiMAYbA==}
+    cpu: [x64]
+    os: [win32]
+
+  '@turbo/windows-arm64@2.11.19':
+    resolution: {integrity: sha512-qsUaYmAkRRk1aIKstiajKw5HJy6V8idqkPDc9/oaXbKguNQoqYjUDh5eT3f16o3r7oWUBUeKQp3xZ8nnJcbowA==}
+    cpu: [arm64]
+    os: [win32]
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -3710,11 +3740,6 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nanoid@3.3.8:
-    resolution: {integrity: sha512-WNLf5Sd8oZxOm+TzppcYk8gVOgP+l58xNy58D0nbUnOxOWRWvlcCV4kUF7ltmI6PsrLl/BgKEyS4mqsGChFN0w==}
-    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
-    hasBin: true
-
   napi-windows-process-start-time@0.1.0:
     resolution: {integrity: sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw==}
     engines: {node: '>=20'}
@@ -4011,10 +4036,6 @@ packages:
         optional: true
       yaml:
         optional: true
-
-  postcss@8.4.49:
-    resolution: {integrity: sha512-OCVPnIObs4N29kxTjzLfUryOkvZEq+pf8jTF0lg8E7uETuWHA+v7j3c/xJmiqpX450191LlmZfUKkXxkTry7nA==}
-    engines: {node: ^10 || ^12 || >=14}
 
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
@@ -4743,38 +4764,8 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  turbo-darwin-64@2.3.4:
-    resolution: {integrity: sha512-uOi/cUIGQI7uakZygH+cZQ5D4w+aMLlVCN2KTGot+cmefatps2ZmRRufuHrEM0Rl63opdKD8/JIu+54s25qkfg==}
-    cpu: [x64]
-    os: [darwin]
-
-  turbo-darwin-arm64@2.3.4:
-    resolution: {integrity: sha512-IIM1Lq5R+EGMtM1YFGl4x8Xkr0MWb4HvyU8N4LNoQ1Be5aycrOE+VVfH+cDg/Q4csn+8bxCOxhRp5KmUflrVTQ==}
-    cpu: [arm64]
-    os: [darwin]
-
-  turbo-linux-64@2.3.4:
-    resolution: {integrity: sha512-1aD2EfR7NfjFXNH3mYU5gybLJEFi2IGOoKwoPLchAFRQ6OEJQj201/oNo9CDL75IIrQo64/NpEgVyZtoPlfhfA==}
-    cpu: [x64]
-    os: [linux]
-
-  turbo-linux-arm64@2.3.4:
-    resolution: {integrity: sha512-MxTpdKwxCaA5IlybPxgGLu54fT2svdqTIxRd0TQmpRJIjM0s4kbM+7YiLk0mOh6dGqlWPUsxz/A0Mkn8Xr5o7Q==}
-    cpu: [arm64]
-    os: [linux]
-
-  turbo-windows-64@2.3.4:
-    resolution: {integrity: sha512-yyCrWqcRGu1AOOlrYzRnizEtdkqi+qKP0MW9dbk9OsMDXaOI5jlWtTY/AtWMkLw/czVJ7yS9Ex1vi9DB6YsFvw==}
-    cpu: [x64]
-    os: [win32]
-
-  turbo-windows-arm64@2.3.4:
-    resolution: {integrity: sha512-PggC3qH+njPfn1PDVwKrQvvQby8X09ufbqZ2Ha4uSu+5TvPorHHkAbZVHKYj2Y+tvVzxRzi4Sv6NdHXBS9Be5w==}
-    cpu: [arm64]
-    os: [win32]
-
-  turbo@2.3.4:
-    resolution: {integrity: sha512-1kiLO5C0Okh5ay1DbHsxkPsw9Sjsbjzm6cF85CpWjR0BIyBFNDbKqtUyqGADRS1dbbZoQanJZVj4MS5kk8J42Q==}
+  turbo@2.11.19:
+    resolution: {integrity: sha512-w59OBlcIVOVvHoUjI+O3HDg52oddBpObm/giA+h7xejue61rjsUz5Q0I45lB5QZYmV5Ck2ND9yCl13RN5fGM7A==}
     hasBin: true
 
   type-check@0.3.2:
@@ -6236,6 +6227,24 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
+  '@turbo/darwin-64@2.11.19':
+    optional: true
+
+  '@turbo/darwin-arm64@2.11.19':
+    optional: true
+
+  '@turbo/linux-64@2.11.19':
+    optional: true
+
+  '@turbo/linux-arm64@2.11.19':
+    optional: true
+
+  '@turbo/windows-64@2.11.19':
+    optional: true
+
+  '@turbo/windows-arm64@2.11.19':
+    optional: true
+
   '@types/chai@5.2.3':
     dependencies:
       '@types/deep-eql': 4.0.2
@@ -6394,7 +6403,7 @@ snapshots:
       '@vue/shared': 3.5.13
       estree-walker: 2.0.2
       magic-string: 0.30.15
-      postcss: 8.4.49
+      postcss: 8.5.35
       source-map-js: 1.2.1
 
   '@vue/compiler-ssr@3.5.13':
@@ -8714,8 +8723,6 @@ snapshots:
 
   nanoid@3.3.20: {}
 
-  nanoid@3.3.8: {}
-
   napi-windows-process-start-time@0.1.0:
     optional: true
 
@@ -8988,12 +8995,6 @@ snapshots:
       postcss: 8.5.35
       tsx: 4.19.2
       yaml: 2.6.1
-
-  postcss@8.4.49:
-    dependencies:
-      nanoid: 3.3.8
-      picocolors: 1.1.1
-      source-map-js: 1.2.1
 
   postcss@8.5.35:
     dependencies:
@@ -10031,32 +10032,14 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  turbo-darwin-64@2.3.4:
-    optional: true
-
-  turbo-darwin-arm64@2.3.4:
-    optional: true
-
-  turbo-linux-64@2.3.4:
-    optional: true
-
-  turbo-linux-arm64@2.3.4:
-    optional: true
-
-  turbo-windows-64@2.3.4:
-    optional: true
-
-  turbo-windows-arm64@2.3.4:
-    optional: true
-
-  turbo@2.3.4:
+  turbo@2.11.19:
     optionalDependencies:
-      turbo-darwin-64: 2.3.4
-      turbo-darwin-arm64: 2.3.4
-      turbo-linux-64: 2.3.4
-      turbo-linux-arm64: 2.3.4
-      turbo-windows-64: 2.3.4
-      turbo-windows-arm64: 2.3.4
+      '@turbo/darwin-64': 2.11.19
+      '@turbo/darwin-arm64': 2.11.19
+      '@turbo/linux-64': 2.11.19
+      '@turbo/linux-arm64': 2.11.19
+      '@turbo/windows-64': 2.11.19
+      '@turbo/windows-arm64': 2.11.19
 
   type-check@0.3.2:
     dependencies:
